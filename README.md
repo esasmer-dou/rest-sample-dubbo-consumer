@@ -20,7 +20,6 @@ The direct-json-consumer profile forwards eligible typed native results without 
 
 [Usage guide](docs/functional-operations.md) · [Release notes](docs/RELEASE_NOTES_v0.8.3.md)
 
-
 New usage guide: [New usage examples](docs/functional-operations.md).
 
 Optional source profile: [Direct provider list to JSON](docs/DIRECT_JSON.md).
@@ -402,6 +401,42 @@ and [OpenJ9 THP behavior](https://eclipse.dev/openj9/docs/xxtransparenthugepage/
 
 Use typed records for business logic. Use ready JSON bytes for measured pass-through endpoints.
 
+### Opt-In: Native Customer Detail JSON
+
+`GET /api/v1/customers/db/42` uses the generated Java writer by default.
+Keep that default for normal use. The selected serializer comparison reduced
+Java allocation but did not preserve speed or p99 with the native plan.
+The option below is for measured experiments, not an automatic speed improvement.
+With the `full-dubbo-consumer` build and `sample.consumer.surface=full`, set this
+property in your configuration and restart:
+
+```properties
+sample.consumer.customer-summary-native-json=true
+```
+
+Startup registers one JNI `NativeJsonPlan` for `CustomerSummary`: `id`,
+`customerNo`, `fullName`, `segment`, `email`, `status`, `updatedAt`.
+Use matching current Java/native builds (REST ABI 29, JSON plan v1); a missing or
+incompatible native plan fails startup. Selection is fixed until restart.
+Set the property back to `false` (default) and restart to restore the Java writer.
+
+Only this flat, seven-field DTO uses native JSON: one `long`, six strings, and
+nulls. Nested objects, lists, `Float`/`Double` and other schemas are unsupported by
+this native path, not silently converted or retried through the Java writer.
+Other endpoints keep their existing serializers. Packed input is limited to
+16 KiB with at most 32 in-flight packets; invalid Unicode, oversized input or
+packet exhaustion fails the response without replaying the provider call.
+Provider errors remain `503`; an absent customer remains `404`.
+
+The native body is returned directly inside the existing `ResponseEntity`.
+No extra `JsonProducerResponse` wrapper is needed. The framework keeps the packet
+alive during output-buffer growth and releases it on completion or abort.
+Async replies select a direct output buffer automatically. You do not need to
+enable direct buffers globally. The existing async frame pool limits still apply.
+This does not remove the `CustomerSummary` record returned by Dubbo or its Hessian
+decoding cost. It changes only JSON output. Do not assume lower RSS or faster
+requests without measuring your own payloads against the Java writer.
+
 ## Readiness Contract Selection
 
 **New in 0.8.1:** `sample.consumer.readiness.contracts`,
@@ -608,11 +643,6 @@ curl.exe http://127.0.0.1:8080/diagnostics/glowroot
 | Explicit SQL in the consumer | `sql` | Use only when this consumer really uses JDBC |
 | JVM, SQL, and error investigation | `full` | Use for a short incident window |
 | Thread or heap output | `diagnostic` | Use only for an authorized operation |
-
-The `micro` production gate allows at most one exporter thread and a `3 MiB` resident-memory
-boundary. A collector outage does not stop HTTP or Dubbo calls. The Dubbo timing is the native call
-as observed by the consumer; it does not separately measure database time inside the provider. Do
-not expose `/diagnostics/glowroot` through a public ingress.
 
 Keep the default when the agent is not required:
 

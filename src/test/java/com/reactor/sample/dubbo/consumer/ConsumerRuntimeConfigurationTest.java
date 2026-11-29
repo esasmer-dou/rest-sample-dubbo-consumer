@@ -113,12 +113,15 @@ class ConsumerRuntimeConfigurationTest {
     void readinessDefaultsAndStandaloneQueryOverlayMatchClientSelection() throws IOException {
         Properties defaults = loadProperties();
         assertEquals("true", defaults.getProperty("sample.consumer.catalog.enabled"));
+        assertEquals("false", defaults.getProperty("sample.consumer.customer-summary-native-json"));
         assertEquals(ConsumerReadinessContracts.FULL, ConsumerReadinessContracts.select(
                 defaults.getProperty("sample.consumer.readiness.contracts"),
                 defaults.getProperty("sample.consumer.surface")));
 
         Properties production = loadProperties("rust-spring.properties", "config/production.properties");
         Properties query = loadProperties("rust-spring.properties", "config/query-only.properties");
+        assertEquals("false", production.getProperty("sample.consumer.customer-summary-native-json"));
+        assertEquals("false", query.getProperty("sample.consumer.customer-summary-native-json"));
         assertEquals("auto", production.getProperty("sample.consumer.readiness.contracts"));
         assertEquals("true", production.getProperty("sample.consumer.catalog.enabled"));
         assertEquals("full", query.getProperty("sample.consumer.surface"));

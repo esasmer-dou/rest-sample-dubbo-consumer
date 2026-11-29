@@ -53,6 +53,23 @@ Rows include nested records, Turkish text, emoji, nullable fields and finite
 floating-point values. Payload/response byte limits can reject a large response
 before the row-count limit is reached. Data is never silently truncated.
 
+### Published-Package Functional Check
+
+On November 7, 2026, the Linux x64 EmaTech smoke passed with freshly downloaded
+public `0.8.2` packages and the matching fresh native library. Both default Java
+argument encoding and opt-in `native-arguments` reported PASS; `run.exit` was `0`.
+The actual sample direct-JSON classes and generated indexes were used. The 16-row
+and 100-row payload lengths and SHA-256 hashes matched the provider oracles; row
+and detail constructor counters stayed at zero. Generated `@PreDestroy` cleanup
+closed the client; native clients, connections, response handles and bytes were
+zero after close.
+
+Workspace-local evidence, not shipped in the sample:
+`.tmp/release-20261107/execution-release-sample-20261107/sample-evidence/`
+(`results.txt`, `run.exit` and per-mode oracle, diagnostic and cleanup records).
+This functional check adds no benchmark claim and does not extend P05 acceptance
+or close the small Java HTTP risk described below.
+
 ### How `count` Is Bound
 
 The handler uses the existing legacy `@DirectQueryInt` binding with default `32`
@@ -93,6 +110,19 @@ normalization do not run. Use the ordinary DTO path when those rules are require
 Direct conversion also does not cache the provider response: every `/rows` request
 calls the provider.
 
+## Single-Pass Ownership
+
+`DubboJsonResponses.body(rows)` transfers the direct result to a single-pass
+`ManagedJsonBodyProducer`. Return it to REST to transfer cleanup responsibility;
+do not iterate the result, submit the body twice or retain it for another request.
+Close the body if it is never submitted. REST closes a submitted managed body on
+completion or cancellation; if cancellation happens before submission, the caller
+must close it. If a result is abandoned before wrapping, close the result itself.
+
+One capacity retry can reuse the same retained response; it is not a second RPC.
+After successful output or close, the body cannot be reused. Java business logic
+and configured request guards remain in place; no native business bypass is added.
+
 ## Memory And Formatting Limits
 
 Avoiding row DTOs does not mean that no response data is retained. One complete,
@@ -117,6 +147,15 @@ projection reduced consumer RSS by about 7.5–8.5 MiB and increased useful RPS 
 about 26–30% against materializing the same rows. Each call still reached the
 provider. These are measured sample results, not a guarantee for every schema or
 deployment. Larger exports still need a separate streaming design.
+
+### P05 Acceptance Scope
+
+The earlier focused sample result above is not the P05 full HTTP gate. P05 is
+accepted only for its measured Dubbo workloads. The full HTTP matrix remains
+**13/15, not PASS**. **R-P05-HTTP-001** remains open for small Java HTTP control-route
+RPS/p99 regressions without an established product root cause. There is no
+whole-plan, all-default, all-endpoint or all-platform performance claim, and this
+dependency update does not close that risk.
 
 ## Optional SWAR Literal Writes
 

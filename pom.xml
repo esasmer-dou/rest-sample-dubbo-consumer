@@ -7,13 +7,13 @@
     <parent>
         <groupId>com.reactor</groupId>
         <artifactId>rust-java-platform-parent</artifactId>
-        <version>4.9.0</version>
+        <version>4.10.1</version>
         <relativePath/>
     </parent>
 
     <groupId>com.reactor.sample</groupId>
     <artifactId>rest-sample-dubbo-consumer</artifactId>
-    <version>0.8.3</version>
+    <version>0.9.0</version>
     <packaging>jar</packaging>
 
     <name>rest-sample-dubbo-consumer</name>
@@ -118,7 +118,7 @@
         <profile>
             <id>direct-json-consumer</id>
             <properties>
-                <spring-dubbo.version>0.8.3</spring-dubbo.version>
+                <spring-dubbo.version>0.9.1</spring-dubbo.version>
                 <exec.mainClass>com.reactor.sample.dubbo.consumer.directjson.DirectJsonConsumerApplication</exec.mainClass>
                 <startup.index.exclude-packages>__none__</startup.index.exclude-packages>
             </properties>

@@ -53,6 +53,23 @@ Satırlarda nested record, Türkçe metin, emoji, nullable alan ve sonlu kayan
 noktalı sayılar bulunur. Payload/response byte sınırı, satır sayısı sınırına
 ulaşmadan önce dolabilir. Böyle bir durumda hata döner; veri kesilmez.
 
+### Yayımlanmış Paketle İşlevsel Kontrol
+
+7 Kasım 2026'da Linux x64 EmaTech smoke kontrolü, yeniden indirilen public `0.8.2`
+paketleri ve eşleşen yeni native kütüphaneyle geçti. Varsayılan Java istek kodlaması
+ve isteğe bağlı `native-arguments` kolları PASS verdi; `run.exit` değeri `0` oldu.
+Gerçek sample direct-JSON sınıfları ve üretilmiş indeksler kullanıldı. 16 ve 100
+satırlık yanıtların uzunlukları ve SHA-256 hash'leri provider oracle'larıyla
+eşleşti; row ve detail kurucu sayaçları sıfır kaldı. Üretilmiş `@PreDestroy`
+temizliği client'ı kapattı; kapatma sonrasında native client, bağlantı, yanıt handle
+ve byte sayaçları sıfırlandı.
+
+Sample paketine dahil olmayan workspace kanıtı:
+`.tmp/release-20261107/execution-release-sample-20261107/sample-evidence/`
+(`results.txt`, `run.exit` ve kollara ait oracle, tanılama ve kapatma kayıtları).
+Bu işlevsel kontrol yeni benchmark iddiası eklemez, P05 kabulünü genişletmez ve
+aşağıda açıklanan küçük Java HTTP riskini kapatmaz.
+
 ### `count` Nasıl Bağlanır?
 
 Handler, mevcut legacy `@DirectQueryInt` bağlayıcısını kullanır: varsayılan `32`,
@@ -92,6 +109,19 @@ consumer record kurucularını çalıştırmaz; kuruculardaki doğrulama ve norm
 kuralları uygulanmaz. Bu kurallar gerekiyorsa normal DTO yolunu kullanın.
 Doğrudan dönüşüm provider yanıtını da cache etmez; her `/rows` çağrısı provider'a gider.
 
+## Tek Geçişli Sahiplik
+
+`DubboJsonResponses.body(rows)`, direct sonucun sahipliğini tek geçişli bir
+`ManagedJsonBodyProducer` nesnesine aktarır. REST'e döndürünce temizleme sorumluluğu
+da aktarılır. Sonuç üzerinde dolaşmayın; body'yi iki kez göndermeyin veya başka
+istek için saklamayın. Hiç gönderilmeyen body'yi kapatın. REST, teslim aldığı managed
+body'yi tamamlanma veya iptalde kapatır. Teslimden önce iptalde kapatma çağıranın
+sorumluluğudur. Sonuç body'ye sarılmadan bırakılıyorsa sonucu kendiniz kapatın.
+
+Tek kapasite tekrarı, bellekte tutulan aynı yanıtı kullanır; ikinci RPC değildir.
+Başarılı yazım veya kapatma sonrası body tekrar kullanılamaz. Java iş mantığı ve
+tanımlı istek guard'ları korunur; native iş mantığı bypass eklenmez.
+
 ## Bellek Ve Biçimlendirme Sınırları
 
 Satır DTO'larının oluşturulmaması, yanıt verisinin bellekte tutulmadığı anlamına
@@ -119,6 +149,15 @@ consumer RSS'ini yaklaşık 7,5–8,5 MiB azalttı; başarılı RPS'i yaklaşık
 artırdı. Her çağrı yine provider'a gitti. Bunlar ölçülen örnek sonuçlarıdır;
 her şema ve ortam için garanti değildir. Daha büyük export için ayrı streaming
 tasarımı gerekir.
+
+### P05 Kabul Kapsamı
+
+Yukarıdaki geçmiş odak sample sonucu, P05 tam HTTP kabulü değildir. P05 yalnız
+ölçülen Dubbo iş yükleri için kabul edilmiştir. Tam HTTP matrisi **13/15; PASS
+değildir**. **R-P05-HTTP-001**, küçük Java HTTP kontrol rotasında RPS/p99
+gerilemeleri için açıktır; ürün kök nedeni kanıtlanmamıştır. Tüm plan,
+varsayılanlar, endpoint'ler veya platformlar için performans iddiası yoktur.
+Bu bağımlılık güncellemesi açık riski kapatmaz.
 
 ## İsteğe Bağlı SWAR Sabit Yazımı
 

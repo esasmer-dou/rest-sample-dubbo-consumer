@@ -14,12 +14,14 @@ import com.reactor.rust.annotations.RequiresProperty;
 import com.reactor.rust.annotations.RestController;
 import com.reactor.rust.annotations.RouteWorkload;
 import com.reactor.rust.concurrent.LongKeyAdmission;
+import com.reactor.rust.config.PropertiesLoader;
 import com.reactor.rust.di.annotation.Autowired;
 import com.reactor.rust.dubbo.http.DubboResponses;
 import com.reactor.rust.http.HttpStatus;
 import com.reactor.rust.http.RawResponse;
 import com.reactor.rust.http.ResponseEntity;
 import com.reactor.rust.dubbo.sample.dto.CreateCustomerCommand;
+import com.reactor.rust.dubbo.sample.dto.CustomerSummary;
 import com.reactor.sample.dubbo.consumer.dubbo.CustomerCommandClient;
 import com.reactor.sample.dubbo.consumer.dubbo.CustomerQueryClient;
 
@@ -42,6 +44,7 @@ public final class CustomerHandler {
     private final CustomerQueryClient customerQueryClient;
     private final CustomerCommandClient customerCommandClient;
     private final SegmentQuery segmentQuery;
+    private final boolean nativeCustomerSummaryEnabled;
 
     @FunctionalInterface
     private interface SegmentQuery {
@@ -59,6 +62,11 @@ public final class CustomerHandler {
         this.segmentQuery = nativeSegmentTutorial.isPresent()
                 ? nativeSegmentTutorial.get()::customersBySegment
                 : this::typedCustomersBySegment;
+        this.nativeCustomerSummaryEnabled = PropertiesLoader.getBoolean(
+                "sample.consumer.customer-summary-native-json", false);
+        if (nativeCustomerSummaryEnabled) {
+            JsonResponseSupport.initializeNativeCustomerSummary();
+        }
     }
 
     /** Retains source and binary compatibility; admission is now bound by generated startup. */
@@ -103,13 +111,28 @@ public final class CustomerHandler {
 
     @GetMapping("/db/{id}")
     @RouteWorkload(value = RouteWorkload.Type.RPC_READ, budget = CUSTOMER_RAW_READ)
-    public CompletableFuture<ResponseEntity<RawResponse>> customerById(@PathVariable("id") long customerId) {
-        return customerQueryClient.getCustomerAsync(customerId)
-                .thenApply(customer -> customer == null
-                        ? ResponseEntity.status(HttpStatus.NOT_FOUND)
-                                .body(JsonResponseSupport.error("customer_not_found", Long.toString(customerId)))
-                        : ResponseEntity.ok(JsonResponseSupport.customerSummary(customer)))
-                .exceptionally(error -> unavailable("dubbo_customer_get_unavailable", error));
+    public CompletableFuture<ResponseEntity<?>> customerById(@PathVariable("id") long customerId) {
+        return customerByIdResponse(customerId, customerQueryClient.getCustomerAsync(customerId));
+    }
+
+    CompletableFuture<ResponseEntity<?>> customerByIdResponse(
+            long customerId, CompletableFuture<CustomerSummary> reply) {
+        CompletableFuture<ResponseEntity<?>> response = reply.handle((customer, error) -> {
+            if (error != null) {
+                return unavailable("dubbo_customer_get_unavailable", error);
+            }
+            if (customer == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(JsonResponseSupport.error("customer_not_found", Long.toString(customerId)));
+            }
+            // A selected native packing failure must not be disguised as an RPC error or replayed.
+            return ResponseEntity.ok(nativeCustomerSummaryEnabled
+                    ? JsonResponseSupport.nativeCustomerSummary(customer)
+                    : JsonResponseSupport.customerSummary(customer));
+        });
+        // Preserve the default route's existing error contract; native packing errors stay exceptional.
+        return nativeCustomerSummaryEnabled ? response
+                : response.exceptionally(error -> unavailable("dubbo_customer_get_unavailable", error));
     }
 
     @GetMapping("/{id}/exists")

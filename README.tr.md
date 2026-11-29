@@ -20,7 +20,6 @@ direct-json-consumer profili, uygun tipli native sonuçları consumer satır DTO
 
 [Kullanım rehberi](docs/functional-operations.md) · [Sürüm notları](docs/RELEASE_NOTES_v0.8.3.tr.md)
 
-
 Yalnız DB sorgusu sunacak provider için provider örneğindeki
 [native sorgu profilini](https://github.com/esasmer-dou/rest-sample-dubbo-provider/blob/master/README.tr.md#yalnız-db-sorguları-için-native-taşıma-kaynak-kod)
 inceleyin. Consumer'ın altı sorgu metodu ve static adres ayarı değişmez.
@@ -402,6 +401,43 @@ ve [THP davranışı](https://eclipse.dev/openj9/docs/xxtransparenthugepage/) ay
 
 İş mantığı için typed record kullanın. Ölçülmüş pass-through endpoint'lerde hazır JSON byte'larını kullanın.
 
+### İsteğe Bağlı: Native Müşteri Detay JSON'u
+
+`GET /api/v1/customers/db/42` varsayılan olarak üretilmiş Java writer'ını kullanır.
+Normal kullanımda bu varsayılanı koruyun. Seçili serializer karşılaştırmasında
+native plan Java allocation'ını azalttı; fakat hızı ve p99'u korumadı.
+Aşağıdaki seçenek ölçümlü denemeler içindir. Kendiliğinden hız kazancı sağlamaz.
+`full-dubbo-consumer` build'i ve `sample.consumer.surface=full` ile ayar dosyanıza
+şunu ekleyip uygulamayı yeniden başlatın:
+
+```properties
+sample.consumer.customer-summary-native-json=true
+```
+
+Başlangıçta `CustomerSummary` için tek JNI `NativeJsonPlan` kaydedilir: `id`,
+`customerNo`, `fullName`, `segment`, `email`, `status`, `updatedAt`.
+Birbiriyle uyumlu güncel Java/native build'lerini kullanın (REST ABI 29, JSON plan
+v1); eksik veya uyumsuz native plan başlangıcı durdurur. Seçim yeniden başlatılana
+kadar değişmez. Java writer'a dönmek için ayarı `false` (varsayılan) yapıp yeniden
+başlatın.
+
+Yalnız bu düz, yedi alanlı DTO native JSON kullanır: bir `long`, altı string ve
+null değerler. İç içe nesneler, listeler, `Float`/`Double` ve diğer şemalar bu
+native yolda desteklenmez; sessiz dönüşüm veya Java writer ile yeniden deneme yoktur.
+Diğer endpoint'lerin serializer'ı değişmez. Paketlenmiş girdi 16 KiB, aynı anda
+tutulan paket sayısı en fazla 32'dir. Geçersiz Unicode, büyük girdi veya paket
+havuzunun dolması cevabı hataya düşürür; provider çağrısı tekrarlanmaz.
+Provider hataları `503`, bulunamayan müşteri `404` olarak kalır.
+
+Native body, mevcut `ResponseEntity` içinde doğrudan döner. Ek bir
+`JsonProducerResponse` nesnesi gerekmez. Çıkış tamponu büyütülürken paketi framework
+tutar. Yanıt tamamlandığında veya iptal edildiğinde paketi bırakır.
+Asenkron yanıt için direct çıkış tamponu otomatik seçilir. Direct tamponu global
+olarak açmanız gerekmez. Mevcut asenkron yanıt havuzu sınırları korunur.
+Dubbo'dan gelen `CustomerSummary` record'u ve Hessian çözümleme maliyeti kalkmaz.
+Yalnız JSON yazımı değişir. Daha düşük RSS veya daha hızlı istek sonucu beklemeden
+önce kendi verinizle Java writer'a karşı ölçüm yapın.
+
 ## Hazır Olma Sözleşmesi
 
 **0.8.1 yeniliği:** `sample.consumer.readiness.contracts`,
@@ -607,11 +643,6 @@ curl.exe http://127.0.0.1:8080/diagnostics/glowroot
 | Consumer içinde açık SQL ölçümü | `sql` | Consumer gerçekten JDBC kullanıyorsa seçin |
 | JVM, SQL ve hata incelemesi | `full` | Kısa inceleme süresi için kullanın |
 | Thread veya heap çıktısı | `diagnostic` | Yalnız yetkili operasyon sırasında açın |
-
-`micro` production gate'i en fazla bir exporter thread'i ve `3 MiB` yerleşik bellek sınırıyla
-doğrulanmıştır. Collector kesintisi HTTP veya Dubbo çağrısını durdurmaz. Agent'in gördüğü Dubbo
-ölçümü consumer tarafındaki native çağrı süresidir; provider içindeki DB süresini ayrıca ölçmez.
-`/diagnostics/glowroot` endpoint'ini public ingress'e açmayın.
 
 Agent kullanılmayacaksa varsayılanı koruyun:
 

@@ -10,11 +10,14 @@ import com.reactor.rust.dubbo.sample.dto.CustomerStats;
 import com.reactor.rust.dubbo.sample.dto.CustomerSummary;
 import com.reactor.rust.http.JsonResponses;
 import com.reactor.rust.http.RawResponse;
+import com.reactor.rust.json.NativeJsonPlan;
 
 import java.util.List;
 import java.util.Map;
 
 final class JsonResponseSupport {
+
+    private static volatile NativeJsonPlan nativeCustomerSummaryPlan;
 
     private JsonResponseSupport() {}
 
@@ -44,6 +47,28 @@ final class JsonResponseSupport {
 
     static RawResponse customerSummary(CustomerSummary customer) {
         return JsonResponses.body(customer);
+    }
+
+    /** Explicit startup opt-in for the seven-field customer detail route only. */
+    static synchronized void initializeNativeCustomerSummary() {
+        if (nativeCustomerSummaryPlan != null) return;
+        nativeCustomerSummaryPlan = NativeJsonPlan.register(
+                new NativeJsonPlan.Field("id", NativeJsonPlan.Kind.LONG),
+                new NativeJsonPlan.Field("customerNo", NativeJsonPlan.Kind.STRING),
+                new NativeJsonPlan.Field("fullName", NativeJsonPlan.Kind.STRING),
+                new NativeJsonPlan.Field("segment", NativeJsonPlan.Kind.STRING),
+                new NativeJsonPlan.Field("email", NativeJsonPlan.Kind.STRING),
+                new NativeJsonPlan.Field("status", NativeJsonPlan.Kind.STRING),
+                new NativeJsonPlan.Field("updatedAt", NativeJsonPlan.Kind.STRING));
+    }
+
+    static NativeJsonPlan.Packed nativeCustomerSummary(CustomerSummary customer) {
+        NativeJsonPlan plan = nativeCustomerSummaryPlan;
+        if (plan == null) throw new IllegalStateException("Initialize native CustomerSummary plan during startup");
+        java.util.Objects.requireNonNull(customer, "customer");
+        return plan.pack(values -> values.putLong(customer.id())
+                .putString(customer.customerNo()).putString(customer.fullName()).putString(customer.segment())
+                .putString(customer.email()).putString(customer.status()).putString(customer.updatedAt()));
     }
 
     static RawResponse customerList(List<CustomerSummary> customers) {
