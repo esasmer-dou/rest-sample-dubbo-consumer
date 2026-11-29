@@ -2,7 +2,7 @@
 
 ## Version 0.8.3
 
-Sample `0.8.3` uses REST/platform `4.9.0`, Dubbo `0.9.2` and model `0.5.3`.
+Sample `0.9.1` uses REST/platform `4.10.1`, Dubbo `0.10.0` and model `0.5.3`.
 Java business code and native ABIs are unchanged. Upgrade the aligned dependencies together.
 [Upgrade and usage notes](docs/RELEASE_NOTES_v0.8.3.md).
 
@@ -66,7 +66,7 @@ existing `dubbo_customer_segment_unavailable` response. The other three methods
 keep their own error codes in the same way. APT validates these methods and
 generates direct calls. There is one guard, no reflection and no extra queue.
 The permit lasts until the underlying work completes, including after HTTP cancellation.
-Use the aligned REST/platform `4.9.0` and Dubbo `0.9.2` packages for these generated adapters.
+Use the aligned REST/platform `4.10.1` and Dubbo `0.10.0` packages for these generated adapters.
 
 The separate `native-static-consumer` profile keeps
 its existing handlers: its current native-static dependency does not include
@@ -119,7 +119,7 @@ A REST application that calls Dubbo providers.
 - Providers can be found by a static address or ZooKeeper.
 - The sample includes GET, POST, PATCH, and DELETE flows.
 
-Current source versions: `rust-java-rest:4.9.0`, `java-rust-dubbo:0.9.2`, `rest-sample-utility:0.5.3`, `rust-sample-model:0.5.3`.
+Current source versions: `rust-java-rest:4.10.1`, `java-rust-dubbo:0.10.0`, `rest-sample-utility:0.5.3`, `rust-sample-model:0.5.3`.
 
 ## Read This First
 
@@ -581,7 +581,7 @@ This consumer runs on Rust-Java REST. It does not need a separate Spring starter
 disabled by default. When enabled, HTTP route timings and native Dubbo count, duration, and error
 aggregates stay in the same Rust runtime. Handlers, services, and Dubbo interfaces do not change.
 
-This sample already uses platform `4.9.0` with Glowroot ABI `6`. The optional
+This sample already uses platform `4.10.1` with Glowroot ABI `6`. The optional
 `java-rust-glowroot-agent:0.7.1` JAR is needed only when you want `-javaagent` syntax; the embedded
 REST telemetry runtime does not require a separate agent dependency:
 
@@ -589,7 +589,7 @@ REST telemetry runtime does not require a separate agent dependency:
 <parent>
   <groupId>com.reactor</groupId>
   <artifactId>rust-java-platform-parent</artifactId>
-  <version>4.9.0</version>
+  <version>4.10.1</version>
   <relativePath/>
 </parent>
 ```

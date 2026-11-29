@@ -2,7 +2,7 @@
 
 ## 0.8.3 Sürümü
 
-Sample `0.8.3`, REST/platform `4.9.0`, Dubbo `0.9.2` ve model `0.5.3` kullanır.
+Sample `0.9.1`, REST/platform `4.10.1`, Dubbo `0.10.0` ve model `0.5.3` kullanır.
 Java iş kodu ve native ABI'ler değişmez. Eşleşen bağımlılıkları birlikte güncelleyin.
 [Geçiş ve kullanım notları](docs/RELEASE_NOTES_v0.8.3.tr.md).
 
@@ -61,7 +61,7 @@ mevcut `dubbo_customer_segment_unavailable` yanıtını tamamlanmış bir future
 Diğer üç metot da kendi hata kodunu aynı şekilde korur. APT bu metotları kontrol eder
 ve doğrudan çağrı üretir. Tek kabul kontrolü vardır; reflection ve ek kuyruk yoktur.
 HTTP isteği iptal edilse bile alttaki iş bitene kadar izin tutulur.
-Bu üretilmiş adaptörler için uyumlu REST/platform `4.9.0` ve Dubbo `0.9.2` paketlerini kullanın.
+Bu üretilmiş adaptörler için uyumlu REST/platform `4.10.1` ve Dubbo `0.10.0` paketlerini kullanın.
 
 Ayrı `native-static-consumer` profili
 mevcut handler'larını korur: güncel native-static bağımlılığı `DubboResponses`
@@ -118,7 +118,7 @@ Dubbo provider'larını çağıran bir REST uygulamasıdır.
 - Provider adresi static olarak veya ZooKeeper üzerinden bulunabilir.
 - GET, POST, PATCH ve DELETE örnekleri vardır.
 
-Güncel kaynak sürümleri: `rust-java-rest:4.9.0`, `java-rust-dubbo:0.9.2`, `rest-sample-utility:0.5.3`, `rust-sample-model:0.5.3`.
+Güncel kaynak sürümleri: `rust-java-rest:4.10.1`, `java-rust-dubbo:0.10.0`, `rest-sample-utility:0.5.3`, `rust-sample-model:0.5.3`.
 
 ## Önce Bu Bölümü Okuyun
 
@@ -581,7 +581,7 @@ Bu consumer Rust-Java REST üzerinde çalışır. Ayrı bir Spring starter gerek
 olarak kapalıdır. Açıldığında HTTP route süreleri ile native Dubbo çağrı sayısı, süre ve hata
 toplamları aynı Rust çalışma katmanında tutulur. Handler, service ve Dubbo interface kodu değişmez.
 
-Bu sample, Glowroot ABI `6` taşıyan platform `4.9.0` sürümünü kullanır. İsteğe bağlı
+Bu sample, Glowroot ABI `6` taşıyan platform `4.10.1` sürümünü kullanır. İsteğe bağlı
 `java-rust-glowroot-agent:0.7.1` JAR'ı yalnız `-javaagent` biçimi gerekiyorsa eklenir. REST içine
 gömülü telemetri runtime'ı için ayrı agent dependency gerekmez:
 
@@ -589,7 +589,7 @@ gömülü telemetri runtime'ı için ayrı agent dependency gerekmez:
 <parent>
   <groupId>com.reactor</groupId>
   <artifactId>rust-java-platform-parent</artifactId>
-  <version>4.9.0</version>
+  <version>4.10.1</version>
   <relativePath/>
 </parent>
 ```

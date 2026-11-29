@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1 - 2026-11-29
+
+The optional `direct-json-consumer` profile uses the published Spring Dubbo `0.9.2`
+(`0.9.0` named `0.9.1`, which was never released). README version lines now state
+REST/platform `4.10.1` and plain Dubbo `0.10.0`. No code or configuration change.
+
 ## 0.9.0 - 2026-11-29
 
 Aligned with REST/platform `4.10.1`, cache `0.10.0`, plain Dubbo `0.10.0` and Spring Dubbo `0.9.2`. Includes the native JSON customer summary route and the
