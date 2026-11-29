@@ -118,7 +118,7 @@
         <profile>
             <id>direct-json-consumer</id>
             <properties>
-                <spring-dubbo.version>0.9.1</spring-dubbo.version>
+                <spring-dubbo.version>0.9.2</spring-dubbo.version>
                 <exec.mainClass>com.reactor.sample.dubbo.consumer.directjson.DirectJsonConsumerApplication</exec.mainClass>
                 <startup.index.exclude-packages>__none__</startup.index.exclude-packages>
             </properties>

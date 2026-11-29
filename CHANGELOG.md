@@ -2,7 +2,7 @@
 
 ## 0.9.0 - 2026-11-29
 
-Aligned with REST/platform `4.10.1`, cache `0.10.0`, plain Dubbo `0.10.0` and Spring Dubbo `0.9.1`. Includes the native JSON customer summary route and the
+Aligned with REST/platform `4.10.1`, cache `0.10.0`, plain Dubbo `0.10.0` and Spring Dubbo `0.9.2`. Includes the native JSON customer summary route and the
 direct JSON catalog client updates from this checkout; readiness and client
 selection settings are unchanged.
 
